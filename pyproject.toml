@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "obindx"
-version = "1.0.1"
+version = "1.0"
 description = "Offline DNS server (BIND/PowerDNS/Unbound/Knot) configuration auditor"
 readme = "README.md"
 requires-python = ">=3.8"
