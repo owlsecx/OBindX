@@ -150,14 +150,20 @@ OBindX is fully open source: the complete code is in this repository, so you can
 exactly what it does. **No telemetry, no analytics, no licence check-in.** Verify it
 yourself — read the source.
 
-Release signing, GPL compliance and vulnerability reporting:
-[**TRUST.md**](https://github.com/owlsecx/owl-os/blob/main/TRUST.md)
+---
+
+## Security and transparency
+
+Report suspected vulnerabilities privately to [team@owlsec.org](mailto:team@owlsec.org).
+Please keep sensitive details out of public issues and pull requests.
+
+[Security policy](https://github.com/owlsecx/owl-os/blob/main/SECURITY.md) · [Release verification and licensing](https://github.com/owlsecx/owl-os/blob/main/TRUST.md)
 
 ---
 
 ## 🤝 Feedback
 
-Found a bug or have an idea? Open an
+Found a non-security bug or have an idea? Open an
 [issue](https://github.com/owlsecx/OBindX/issues). Pull requests are welcome.
 
 ---
