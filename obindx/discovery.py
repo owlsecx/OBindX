@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from .presence import path_is_dir, path_is_file
 import os
 import re
 from pathlib import Path
@@ -29,7 +30,8 @@ _BASENAMES: Dict[str, str] = {
 
 
 _SKIP_DIRS = {"proc", "sys", "dev", "run", "tmp", "snap", "lost+found", "node_modules",
-              ".git", "__pycache__", "boot", "media", "mnt"}
+              ".git", "__pycache__", "boot", "media", "mnt",
+              "tmpfiles.d", "sysusers.d"}
 
 
 def discover(root: str, max_depth: int = 7) -> List[Tuple[str, Path]]:
@@ -43,7 +45,7 @@ def discover(root: str, max_depth: int = 7) -> List[Tuple[str, Path]]:
             k = str(p.resolve())
         except OSError:
             k = str(p)
-        if k not in seen and p.is_file():
+        if k not in seen and path_is_file(p):
             seen.add(k)
             found.append((prod, p))
 
@@ -55,7 +57,7 @@ def discover(root: str, max_depth: int = 7) -> List[Tuple[str, Path]]:
         walk_roots = [base / d for d in ("etc", "usr/local/etc", "opt", "srv", "var/named",
                                          "var/lib/named")]
     for wr in walk_roots:
-        if not wr.is_dir():
+        if not path_is_dir(wr):
             continue
         start_depth = len(wr.parts)
         for dirpath, dirnames, filenames in os.walk(wr, followlinks=False):
@@ -106,9 +108,9 @@ def classify_file(path: Path) -> str:
 
 
 def expand_bind_target(p: Path) -> List[Path]:
-    if p.is_dir():
+    if path_is_dir(p):
         main = p / "named.conf"
-        if main.is_file():
+        if path_is_file(main):
             return [main]
-        return sorted(x for x in p.glob("named.conf*") if x.is_file())
+        return sorted(x for x in p.glob("named.conf*") if path_is_file(x))
     return [p]

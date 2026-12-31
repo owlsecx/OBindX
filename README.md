@@ -4,17 +4,17 @@
 BIND 9 · PowerDNS Auth/Recursor · Unbound · Knot Resolver · zone files · DNSSEC</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Platform-Linux-0a0a0a?style=flat-square&labelColor=b30000" alt="Platform Linux"/>
-  <img src="https://img.shields.io/badge/Category-ONet-0a0a0a?style=flat-square&labelColor=b30000" alt="Category ONet"/>
-  <img src="https://img.shields.io/badge/License-GPL--3.0--only-0a0a0a?style=flat-square&labelColor=b30000" alt="License GPL-3.0-only"/>
-  <img src="https://img.shields.io/badge/Python%203-0a0a0a?style=flat-square&labelColor=b30000" alt="Python 3"/>
-  <img src="https://img.shields.io/badge/Deps-stdlib%20only-0a0a0a?style=flat-square&labelColor=b30000" alt="Deps stdlib only"/>
-  <img src="https://img.shields.io/badge/OwlSec-Toolkit-0a0a0a?style=flat-square&labelColor=b30000" alt="OwlSec Toolkit"/>
-  <img src="https://img.shields.io/badge/Version-1.0-0a0a0a?style=flat-square&labelColor=b30000" alt="Version 1.0"/>
+  <img src="https://img.shields.io/badge/Platform-Linux-0a0a0a?style=flat-square&labelColor=b30000"/>
+  <img src="https://img.shields.io/badge/Category-ONet-0a0a0a?style=flat-square&labelColor=b30000"/>
+  <img src="https://img.shields.io/badge/License-GPL--3.0--only-0a0a0a?style=flat-square&labelColor=b30000"/>
+  <img src="https://img.shields.io/badge/Python%203-0a0a0a?style=flat-square&labelColor=b30000"/>
+  <img src="https://img.shields.io/badge/Deps-stdlib%20only-0a0a0a?style=flat-square&labelColor=b30000"/>
+  <img src="https://img.shields.io/badge/OwlSec-Toolkit-0a0a0a?style=flat-square&labelColor=b30000"/>
+  <img src="https://img.shields.io/badge/Version-2.0.0-0a0a0a?style=flat-square&labelColor=b30000"/>
 </p>
 
 <p align="center">
-  <a href="https://github.com/owlsecx/OBindX/releases/tag/v1.0"><b>⬇️ Download v1.0</b></a> ·
+  <a href="https://github.com/owlsecx/OBindX/releases/tag/v2.0.0"><b>⬇️ Download v2.0.0</b></a> ·
   <a href="https://owlsec.org"><b>owlsec.org</b></a>
 </p>
 
@@ -61,7 +61,10 @@ OBindX.
 - Auto-discovery under a root (`--root` / `--scan`)
 - CWE + MITRE ATT&CK mapping, 0–100 score, A+…F grade
 - Hardened configuration templates for every server
-- Exports TXT / MD / JSON / CSV / SARIF; `--demo` self-test; `--fail-on` CI gate
+- Exports HTML / TXT / MD / JSON / CSV / SARIF; `--demo` self-test; `--fail-on` CI gate
+- **Accepted findings** — a JSON list with reason and end date keeps known exceptions out of the score
+- **Comparison** — what is new and what was resolved since an earlier report
+- **No false A** — a file without any DNS server setting is refused instead of graded
 
 ---
 
@@ -75,7 +78,7 @@ OBindX.
 ## 📥 Install / Download
 
 **Prebuilt Linux x86-64 binary** — download `OBindX` from the
-[v1.0 release](https://github.com/owlsecx/OBindX/releases/tag/v1.0):
+[v2.0.0 release](https://github.com/owlsecx/OBindX/releases/tag/v2.0.0):
 
 ```bash
 chmod +x OBindX
@@ -102,7 +105,25 @@ OBindX --zone db.example.com --origin example.com --signed
 OBindX --root /mnt/image --scan --format sarif -o dns.sarif --fail-on high
 OBindX --template bind                   # print a hardened named.conf
 OBindX --list-rules
+OBindX --root ./image -o report.html            # the file name decides the format
+OBindX --root ./image --accept accepted.json    # known exceptions, see below
+OBindX --root ./image --baseline old.json       # new and resolved findings
+OBindX --compare old.json new.json -o diff.html # two saved reports
 ```
+
+Exit codes: `0` done, `1` error or a file that is not a DNS server configuration, `2` the
+`--fail-on` level was reached (with a comparison: by a new finding), `3` the self-test failed.
+
+### Accepted findings
+
+```json
+[
+  {"rule": "BIND-004", "where": "*", "reason": "decided by the team", "expires": "2027-06-30"}
+]
+```
+
+`where` is compared with the file, `file:line`, the target and the evidence of a finding and may
+use `*` and `?`; `expires` is optional. Accepted findings leave the score but stay listed.
 
 Run `python3 -m obindx` with no arguments for the interactive menu where available. `--help` lists every option.
 
@@ -139,6 +160,14 @@ obindx/rules.py
 obindx/save.py
 obindx/ui.py
 obindx/unbound.py
+obindx/accepted.py
+obindx/compare.py
+obindx/html_report.py
+obindx/htmlkit.py
+obindx/identity.py
+obindx/interrupt.py
+obindx/recognise.py
+obindx/view.py
 obindx/zonefile.py
 ```
 

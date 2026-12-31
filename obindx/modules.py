@@ -1,9 +1,15 @@
 from __future__ import annotations
 
+from .compare import DIFF_FORMATS, compare_reports, read_report, render_diff
+from .recognise import why_unknown
+from .presence import denied_notes
+from .accepted import load_accepted
+from .accepted import apply_accepted
+from .presence import path_exists, path_is_dir
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-from . import __author__, __version__, __website__
+from .identity import __author__, __version__, __website__
 from .ansi import C, color
 from .context import Audit
 from .audit import _origin_from_name, compute_score, run_audit
@@ -26,16 +32,35 @@ def _ask_path(prompt: str, must_dir: bool = False) -> Optional[Path]:
     if not raw:
         err("No path given."); return None
     p = Path(raw).expanduser()
-    if not p.exists():
+    if not path_exists(p):
         err(f"Not found: {p}"); return None
-    if must_dir and not p.is_dir():
+    if must_dir and not path_is_dir(p):
         err(f"Not a directory: {p}"); return None
     return p
 
 
+def _without_accepted(rep: Dict[str, Any]) -> Dict[str, Any]:
+    """Leave out what the list of the settings accepts, and say what could not be read."""
+    if CONFIG.get("accept_file"):
+        try:
+            rep = apply_accepted(rep, load_accepted(CONFIG["accept_file"]))
+        except (OSError, ValueError) as e:
+            err("Accepted list not used: " + str(e))
+    for note in denied_notes():
+        warn(note)
+    return dict(rep, min_severity=CONFIG.get("min_severity", "info"))
+
+
 def _run_and_show(targets: List[Tuple[str, Path]], root: Optional[str], label: str) -> None:
     info(f"Auditing {len(targets)} target(s) offline — no network queries are sent.")
-    rep = spinner_run(lambda: run_audit(targets, root), "auditing")
+    for _, p in targets:
+        why = why_unknown(p)
+        if why:
+            err(f"Not graded: {p} ({why})")
+    targets = [t for t in targets if not why_unknown(t[1])]
+    if not targets:
+        return
+    rep = _without_accepted(spinner_run(lambda: run_audit(targets, root), "auditing"))
     _LAST["report"] = rep
     render_report(rep, CONFIG.get("min_severity", "info"))
     offer_export(rep, label)
@@ -81,6 +106,10 @@ def module_zone() -> None:
     p = _ask_path("Zone file path")
     if p is None:
         return
+    why = why_unknown(p)
+    if why:
+        err(f"Not graded: {p} ({why})")
+        return
     origin = ask("Zone origin", _origin_from_name(p))
     a = Audit(None)
     audit_zone_file(a, p, origin, confirm("Is this zone expected to be DNSSEC-signed?", False))
@@ -88,6 +117,7 @@ def module_zone() -> None:
            "targets": [{"product": "zone", "path": str(p)}], "files": a.files,
            "errors": a.errors, "findings": a.findings, "elapsed": 0.0}
     rep["score"] = compute_score(rep["findings"])
+    rep = _without_accepted(rep)
     _LAST["report"] = rep
     render_report(rep, CONFIG.get("min_severity", "info"))
     offer_export(rep, "zone")
@@ -176,6 +206,23 @@ def module_demo() -> None:
     rc = run_demo(False)
     if rc:
         warn(f"Self-test exit code {rc}")
+
+
+def module_compare() -> None:
+    print_header("Compare two reports")
+    info("Two JSON reports of OBindX; a line that only moved is no difference.")
+    old = ask("Older report")
+    new = ask("Newer report") if old else ""
+    if not new:
+        err("No path entered.")
+        return
+    try:
+        diff = compare_reports(read_report(old), read_report(new))
+    except (OSError, ValueError) as e:
+        err(str(e))
+        return
+    render_diff(diff)
+    offer_save(DIFF_FORMATS["html"](diff), "obindx-comparison.html")
 
 
 def module_settings() -> None:

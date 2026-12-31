@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from .accepted import accepted_text
+from .html_report import report_to_html
 import csv
 import hashlib
 import io
@@ -9,7 +11,7 @@ import textwrap
 from pathlib import Path
 from typing import Any, Dict
 
-from . import __version__, __website__
+from .identity import __version__, __website__
 from .ansi import C, color
 from .audit import filter_findings, grade_color
 from .findings import PRODUCTS, SEVERITIES, _SARIF_LEVEL, _SEV_COLOR, _SEV_RANK, sev_label
@@ -83,6 +85,7 @@ def render_report(report: Dict[str, Any], min_sev: str = "info", verbose: bool =
         section("Top priorities")
         for f in top:
             print(f"  │ {sev_label(f['severity'])} {f['rule']} {f['title']}")
+    print(accepted_text(report), end="")
 
 
 def report_to_txt(report: Dict[str, Any], min_sev: str = "info") -> str:
@@ -112,7 +115,7 @@ def report_to_txt(report: Dict[str, Any], min_sev: str = "info") -> str:
         out.write(textwrap.fill(f["remediation"], 70, initial_indent="  Remediation: ",
                                 subsequent_indent=" " * 15) + "\n")
     out.write("\n— owlsec.org\n")
-    return out.getvalue()
+    return out.getvalue() + accepted_text(report)
 
 
 def _md_escape(s: str) -> str:
@@ -146,7 +149,7 @@ def report_to_md(report: Dict[str, Any], min_sev: str = "info") -> str:
         lines.append(f"- **Detail:** {_md_escape(f['detail'])}")
         lines.append(f"- **Remediation:** {_md_escape(f['remediation'])}")
         lines.append("")
-    return "\n".join(lines) + "\n"
+    return "\n".join(lines) + "\n" + accepted_text(report, "md")
 
 
 def report_to_json(report: Dict[str, Any], min_sev: str = "info") -> str:
@@ -219,4 +222,6 @@ def report_to_sarif(report: Dict[str, Any], min_sev: str = "info") -> str:
 
 EXPORTERS = {"txt": (report_to_txt, ".txt"), "md": (report_to_md, ".md"),
              "json": (report_to_json, ".json"), "csv": (report_to_csv, ".csv"),
-             "sarif": (report_to_sarif, ".sarif")}
+             "sarif": (report_to_sarif, ".sarif"),
+    "html": (report_to_html, ".html"),
+}

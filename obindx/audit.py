@@ -1,10 +1,11 @@
 from __future__ import annotations
 
+from .presence import path_exists
 import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-from . import __version__
+from .identity import __version__
 from .ansi import C
 from .context import Audit
 from .bind9 import audit_bind
@@ -23,7 +24,7 @@ def run_audit(targets: List[Tuple[str, Path]], root: Optional[str] = None,
     t0 = time.time()
     products: List[str] = []
     for prod, p in targets:
-        if not p.exists():
+        if not path_exists(p):
             a.add("GEN-002", p, 0, "file not found")
             continue
         try:

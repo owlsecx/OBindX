@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from .presence import path_exists
 import re
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -192,7 +193,7 @@ def audit_zone_file(audit: Audit, path: Path, origin: str, expect_signed: bool =
     has_sig = any(r["type"] in ("DNSKEY", "RRSIG", "NSEC", "NSEC3") for r in recs)
     if expect_signed and not has_sig:
         signed_side = Path(str(path) + ".signed")
-        if not signed_side.exists():
+        if not path_exists(signed_side):
             audit.add("ZONE-004", path, zone_line, f"zone {apex}: no DNSKEY/RRSIG, no {signed_side.name}")
     for r in recs:
         if r["type"] in ("DNSKEY", "CDNSKEY") and len(r["rdata"]) >= 3:

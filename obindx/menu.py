@@ -1,10 +1,11 @@
 from __future__ import annotations
 
+from .modules import module_compare
 import sys
 import time
 
 from . import ansi as ui
-from . import __website__
+from .identity import __website__
 from .ansi import C, clear, color, pause, terminal_width
 from .modules import module_about, module_bind, module_demo, module_discover, module_explain, module_knot, module_pdns, module_rules, module_settings, module_templates, module_unbound, module_zone
 from .ui import banner, err, warn
@@ -20,6 +21,7 @@ _MENU_ITEMS = [
     ("8",  C.MAGENTA, "Explain Rule",        "details & remediation"),
     ("9",  C.MAGENTA, "Hardened Templates",  "secure baseline configs"),
     ("D",  C.BLUE,    "Self-Test Demo",      "weak vs hardened fixtures"),
+    ("C",  C.BLUE,    "Compare Reports",     "what is new, what was resolved"),
     ("S",  C.YELLOW,  "Settings",            "severity, limits, save dir ..."),
     ("A",  C.YELLOW,  "About",               "version & scoring model"),
     ("X",  C.RED,     "Exit",                ""),
@@ -37,6 +39,7 @@ _DISPATCH = {
     "8":  module_explain,
     "9":  module_templates,
     "D":  module_demo,
+    "C":  module_compare,
     "S":  module_settings,
     "A":  module_about,
 }

@@ -1,14 +1,18 @@
 from __future__ import annotations
 
+from .presence import path_is_dir
+from typing import Dict, List, Optional, Tuple
 import re
 from pathlib import Path
-from typing import Dict, List, Tuple
 
 from .context import Audit, is_any_net, is_weak_key, mask_secret, mode_str, read_text, world_readable, world_writable
 from .configuration import CONFIG
 
-def parse_kv_conf(audit: Audit, path: Path, product: str, depth: int = 0) -> Dict[str, Tuple[str, int, str]]:
-    """Parse pdns.conf / recursor.conf style 'key=value' files (+include-dir)."""
+def parse_kv_conf(audit: Audit, path: Path, product: str, depth: int = 0,
+                  before: Optional[Dict[str, Tuple[str, int, str]]] = None) -> Dict[str, Tuple[str, int, str]]:
+    """Parse pdns.conf / recursor.conf style 'key=value' files (+include-dir).
+
+    `before` holds the settings of the including file, for `launch+=bind`."""
     out: Dict[str, Tuple[str, int, str]] = {}
     if depth > 3 or not audit.track(path, product):
         return out
@@ -23,17 +27,18 @@ def parse_kv_conf(audit: Audit, path: Path, product: str, depth: int = 0) -> Dic
         k, v = line.split("=", 1)
         k = k.strip().lower()
         v = v.strip()
-        if k.startswith("+"):
-            k = k[1:]
-            if k in out:
-                v = out[k][0] + "," + v
+        if k.startswith("+") or k.endswith("+"):
+            k = k.strip("+").strip()
+            old = out.get(k) or (before or {}).get(k)
+            if old and old[0]:
+                v = old[0] + "," + v
         out[k] = (v, ln, str(path))
     inc = out.get("include-dir")
     if inc:
         d = audit.resolve(inc[0], path.parent)
-        if d is not None and d.is_dir():
+        if d is not None and path_is_dir(d):
             for f in sorted(d.glob("*.conf")):
-                sub = parse_kv_conf(audit, f, product, depth + 1)
+                sub = parse_kv_conf(audit, f, product, depth + 1, out)
                 out.update(sub)
     return out
 

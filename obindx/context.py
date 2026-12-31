@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from .presence import path_exists
 import re
 import stat
 from pathlib import Path
@@ -217,6 +218,6 @@ class Audit:
                 cands.append(d / p.name)
             cands.append(base_dir / p.name)
         for c in cands:
-            if c.exists():
+            if path_exists(c):
                 return c
         return None

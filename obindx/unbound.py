@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from .presence import path_is_dir
 import re
 from pathlib import Path
 from typing import Dict, List, Tuple
@@ -52,7 +53,7 @@ class UnboundConf:
                 elif "*" in pattern:
                     pp = Path(pattern)
                     pdir = self.audit.resolve(str(pp.parent), path.parent)
-                    if pdir is not None and pdir.is_dir():
+                    if pdir is not None and path_is_dir(pdir):
                         targets = sorted(pdir.glob(pp.name))
                 for t in targets:
                     section = self._load(t, depth + 1, section if key == "include" else "server")
